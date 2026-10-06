@@ -79,10 +79,6 @@ public class GoplsPreferencePage extends FieldEditorPreferencePage implements IW
 		goplsPath.setFileExtensions(new String[] { getBinaryName() });
 		this.addField(goplsPath);
 
-		BooleanFieldEditor enableGodtDeclaration = new BooleanFieldEditor(GoplsPreferenceConstants.GODT_DECLARATION,
-				Messages.enableGodtDeclarationLabel, getFieldEditorParent());
-		this.addField(enableGodtDeclaration);
-
 		BooleanFieldEditor formatOnSave = new BooleanFieldEditor(GoplsPreferenceConstants.FORMAT_ON_SAVE,
 				Messages.formatOnSaveLabel, getFieldEditorParent());
 		this.addField(formatOnSave);

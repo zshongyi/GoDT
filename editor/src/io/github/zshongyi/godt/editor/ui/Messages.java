@@ -6,7 +6,6 @@ public class Messages extends NLS {
 
 	public static String openDeclarationLabel;
 	public static String openReturnTypeLabel;
-	public static String enableGodtDeclarationLabel;
 	public static String goplsPathLabel;
 	public static String addGoPathBeforeRunGopls;
 	public static String formatOnSaveLabel;

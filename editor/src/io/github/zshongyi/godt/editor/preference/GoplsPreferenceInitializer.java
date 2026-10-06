@@ -14,7 +14,6 @@ public class GoplsPreferenceInitializer extends AbstractPreferenceInitializer {
 	public void initializeDefaultPreferences() {
 		IPreferenceStore store = GoplsPreferencePlugin.getPlugin().getPreferenceStore();
 		store.setDefault(GoplsPreferenceConstants.FORMAT_ON_SAVE, true);
-		store.setDefault(GoplsPreferenceConstants.GODT_DECLARATION, true);
 		store.setDefault(GoplsPreferenceConstants.GODT_ADDGOPATH, true);
 	}
 }
