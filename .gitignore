@@ -1,0 +1,7 @@
+# Extracted jar contents (investigation artifacts)
+META-INF/
+org/
+plugin.xml
+
+# OpenCode config
+.omo/

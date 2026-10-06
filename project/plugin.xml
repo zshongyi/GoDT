@@ -1,6 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <?eclipse version="3.4"?>
 <plugin>
+	<!-- Core expression to detect Go projects -->
+	<extension point="org.eclipse.core.expressions.definitions">
+		<definition id="io.github.zshongyi.godt.project.isGoProject">
+			<adapt type="org.eclipse.core.resources.IProject">
+				<test property="org.eclipse.core.resources.projectNature" value="io.github.zshongyi.godt.project.GodtNature" />
+			</adapt>
+		</definition>
+	</extension>
 
 	<extension id="GodtBuilder" name="GoDT Project Builder" point="org.eclipse.core.resources.builders">
 		<builder hasNature="true">

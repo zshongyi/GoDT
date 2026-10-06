@@ -46,29 +46,23 @@
             scopeName="source.go">
       </snippet>
    </extension>
-   <extension
-         point="org.eclipse.lsp4e.languageServer">
-      <server
-            class="io.github.zshongyi.godt.editor.lsp4e.server.GoplsStreamConnectionProvider"
-            id="io.github.zshongyi.godt.editor.lsp4e.server.gopls"
-            label="Go Language Server">
-      </server>
-      <contentTypeMapping
-            contentType="io.github.zshongyi.godt.gosourcefile"
-            id="io.github.zshongyi.godt.editor.lsp4e.server.gopls">
-      </contentTypeMapping>
-   </extension>
-   <extension
-         point="org.eclipse.ui.workbench.texteditor.hyperlinkDetectors">
-      <hyperlinkDetector
-            activate="true"
-            class="io.github.zshongyi.godt.editor.lsp4e.cilent.operations.declaration.GodtOpenDeclarationHyperlinkDetector"
-            description="Godt Gosource Editor Hyperlink Detector"
-            id="io.github.zshongyi.godt.editor.gosource.HyperlinkDetector"
-            name="GodtEditorHyperlinkDetector"
-            targetId="org.eclipse.ui.genericeditor.GenericEditor">
-      </hyperlinkDetector>
-   </extension>
+    <extension
+          point="org.eclipse.lsp4e.languageServer">
+       <server
+             class="io.github.zshongyi.godt.editor.lsp4e.server.GoplsStreamConnectionProvider"
+             id="io.github.zshongyi.godt.editor.lsp4e.server.gopls"
+             label="Go Language Server"
+             singleton="false">
+          <enabledWhen>
+             <reference definitionId="io.github.zshongyi.godt.project.isGoProject" />
+          </enabledWhen>
+       </server>
+       <contentTypeMapping
+             contentType="io.github.zshongyi.godt.gosourcefile"
+             id="io.github.zshongyi.godt.editor.lsp4e.server.gopls">
+       </contentTypeMapping>
+    </extension>
+
    <extension
          point="org.eclipse.ui.preferencePages">
       <page
@@ -77,6 +71,12 @@
             id="io.github.zshongyi.godt.editor.preference.GoplsPreferencePage"
             name="Gopls">
       </page>
+   </extension>
+   <extension
+         point="org.eclipse.core.runtime.preferences">
+      <initializer
+            class="io.github.zshongyi.godt.editor.preference.GoplsPreferenceInitializer">
+      </initializer>
    </extension>
    <extension
          point="org.eclipse.ui.genericeditor.icons">

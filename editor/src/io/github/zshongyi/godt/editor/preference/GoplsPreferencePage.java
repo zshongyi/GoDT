@@ -83,6 +83,10 @@ public class GoplsPreferencePage extends FieldEditorPreferencePage implements IW
 				Messages.enableGodtDeclarationLabel, getFieldEditorParent());
 		this.addField(enableGodtDeclaration);
 
+		BooleanFieldEditor formatOnSave = new BooleanFieldEditor(GoplsPreferenceConstants.FORMAT_ON_SAVE,
+				Messages.formatOnSaveLabel, getFieldEditorParent());
+		this.addField(formatOnSave);
+
 // TODO: We need to test on the macOS system whether the current version can load gopls normally with this option disabled
 //		BooleanFieldEditor addGoPath = new BooleanFieldEditor(GoplsPreferenceConstants.GODT_ADDGOPATH,
 //				Messages.addGoPathBeforeRunGopls, getFieldEditorParent()) {
