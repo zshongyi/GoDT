@@ -63,27 +63,36 @@
        </contentTypeMapping>
     </extension>
 
-   <extension
-         point="org.eclipse.ui.preferencePages">
-      <page
-            category="io.github.zshongyi.godt.common.preference.CategoryPreferencePage"
-            class="io.github.zshongyi.godt.editor.preference.GoplsPreferencePage"
-            id="io.github.zshongyi.godt.editor.preference.GoplsPreferencePage"
-            name="Gopls">
-      </page>
-   </extension>
-   <extension
-         point="org.eclipse.core.runtime.preferences">
-      <initializer
-            class="io.github.zshongyi.godt.editor.preference.GoplsPreferenceInitializer">
-      </initializer>
-   </extension>
-   <extension
-         point="org.eclipse.ui.genericeditor.icons">
-      <icon
-            contentType="io.github.zshongyi.godt.gosourcefile"
-            icon="icons/goSourceEditorIcon.png">
-      </icon>
-   </extension>
+    <extension
+          point="org.eclipse.ui.genericeditor.icons">
+       <icon
+             contentType="io.github.zshongyi.godt.gosourcefile"
+             icon="icons/goSourceEditorIcon.png">
+       </icon>
+    </extension>
+
+    <extension
+          point="org.eclipse.ui.preferencePages">
+       <page
+             category="io.github.zshongyi.godt.common.preference.CategoryPreferencePage"
+             class="io.github.zshongyi.godt.common.preference.GoToolchainPreferencePage"
+             id="io.github.zshongyi.godt.common.preference.GoToolchainPreferencePage"
+             name="Go Toolchain">
+       </page>
+       <!-- Gopls preference page temporarily disabled
+       <page
+             category="io.github.zshongyi.godt.common.preference.CategoryPreferencePage"
+             class="io.github.zshongyi.godt.editor.preference.GoplsPreferencePage"
+             id="io.github.zshongyi.godt.editor.preference.GoplsPreferencePage"
+             name="Gopls">
+       </page>
+       -->
+    </extension>
+    <extension
+          point="org.eclipse.core.runtime.preferences">
+       <initializer
+             class="io.github.zshongyi.godt.editor.preference.GoplsPreferenceInitializer">
+       </initializer>
+    </extension>
 
 </plugin>

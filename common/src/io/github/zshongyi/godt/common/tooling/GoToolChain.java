@@ -33,6 +33,9 @@ import io.github.zshongyi.godt.common.preference.GoEnvPreferencePlugin;
 import io.github.zshongyi.godt.common.ui.consoles.GoToolChainConsole;
 import io.github.zshongyi.godt.common.utils.LogUtils;
 
+import java.util.HashMap;
+import java.util.Map;
+
 /**
  * @author zshongyi
  *
@@ -150,6 +153,44 @@ public class GoToolChain {
 			goBinary = System.getProperty("os.name").toLowerCase().startsWith("win") ? "go.exe" : "go";
 		}
 		return goBinary;
+	}
+
+	/**
+	 * Get custom environment variables from preferences.
+	 * @return Map of environment variable name to custom value
+	 */
+	public static Map<String, String> getEnvironmentVariables() {
+		Map<String, String> result = new HashMap<>();
+		String json = GoEnvPreferencePlugin.getPlugin().getPreferenceStore()
+				.getString(GoEnvPreferenceConstants.GO_ENV_VARS);
+		if (json == null || json.isEmpty() || json.equals("{}")) {
+			return result;
+		}
+		// Simple JSON parser
+		json = json.trim();
+		if (json.startsWith("{")) json = json.substring(1);
+		if (json.endsWith("}")) json = json.substring(0, json.length() - 1);
+		String[] pairs = json.split(",");
+		for (String pair : pairs) {
+			pair = pair.trim();
+			if (pair.isEmpty()) continue;
+			int colonIdx = pair.indexOf(":");
+			if (colonIdx > 0) {
+				String key = unquoteJson(pair.substring(0, colonIdx).trim());
+				String value = unquoteJson(pair.substring(colonIdx + 1).trim());
+				if (!key.isEmpty()) {
+					result.put(key, value);
+				}
+			}
+		}
+		return result;
+	}
+
+	private static String unquoteJson(String s) {
+		if (s.startsWith("\"") && s.endsWith("\"")) {
+			s = s.substring(1, s.length() - 1);
+		}
+		return s.replace("\\\"", "\"").replace("\\\\", "\\");
 	}
 
 	public static void asyncExecute(IProject project, String[] commands) {
