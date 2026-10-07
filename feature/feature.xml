@@ -2,7 +2,7 @@
 <feature
       id="io.github.zshongyi.godt.feature"
       label="GoDT"
-      version="0.4.0.daily202610072207">
+      version="0.4.0.qualifier">
 
    <description url="http://www.example.com/description">
       [Enter Feature Description here.]
@@ -324,30 +324,18 @@ version(s), and exceptions or additional permissions here}.&quot;
 
    <plugin
          id="io.github.zshongyi.godt.editor"
-         download-size="0"
-         install-size="0"
-         version="0.0.0"
-         unpack="false"/>
+         version="0.0.0"/>
 
    <plugin
          id="io.github.zshongyi.godt.common"
-         download-size="0"
-         install-size="0"
-         version="0.0.0"
-         unpack="false"/>
+         version="0.0.0"/>
 
    <plugin
          id="io.github.zshongyi.godt.project"
-         download-size="0"
-         install-size="0"
-         version="0.0.0"
-         unpack="false"/>
+         version="0.0.0"/>
 
    <plugin
          id="io.github.zshongyi.godt.launch"
-         download-size="0"
-         install-size="0"
-         version="0.0.0"
-         unpack="false"/>
+         version="0.0.0"/>
 
 </feature>
