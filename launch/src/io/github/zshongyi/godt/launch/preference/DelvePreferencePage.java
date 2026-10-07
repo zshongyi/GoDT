@@ -230,7 +230,13 @@ public class DelvePreferencePage extends PreferencePage implements IWorkbenchPre
 			}
 		});
 
-		envVarsTable = new Table(configGroup, SWT.BORDER | SWT.FULL_SELECTION | SWT.H_SCROLL | SWT.V_SCROLL);
+		// Table and buttons container: [table | buttons]
+		Composite tableContainer = new Composite(configGroup, SWT.NONE);
+		tableContainer.setLayout(new GridLayout(2, false));
+		tableContainer.setLayoutData(new GridData(SWT.FILL, SWT.FILL, true, true));
+
+		// Left: table
+		envVarsTable = new Table(tableContainer, SWT.BORDER | SWT.FULL_SELECTION | SWT.H_SCROLL | SWT.V_SCROLL);
 		envVarsTable.setHeaderVisible(true);
 		envVarsTable.setLinesVisible(true);
 		GridData tableData = new GridData(SWT.FILL, SWT.FILL, true, true);
@@ -249,11 +255,11 @@ public class DelvePreferencePage extends PreferencePage implements IWorkbenchPre
 		customCol.setText(Messages.delveConfigCustomColumn);
 		customCol.setWidth(250);
 
-		envVarsTable.addSelectionListener(new SelectionAdapter() {
+		envVarsTable.addListener(org.eclipse.swt.SWT.MouseDoubleClick, new org.eclipse.swt.widgets.Listener() {
 			@Override
-			public void widgetDefaultSelected(SelectionEvent e) {
+			public void handleEvent(org.eclipse.swt.widgets.Event event) {
 				TableItem item = envVarsTable.getSelection()[0];
-				if (e.x > getColumnNameColumnIndex(envVarsTable, 2)) {
+				if (item != null) {
 					InputDialog dialog = new InputDialog(getShell(), "Edit Custom Value",
 							"Enter custom value for " + item.getText(0) + ":", item.getText(2), null);
 					if (dialog.open() == Window.OK) {
@@ -268,12 +274,14 @@ public class DelvePreferencePage extends PreferencePage implements IWorkbenchPre
 			}
 		});
 
-		Composite buttonComposite = new Composite(configGroup, SWT.NONE);
-		buttonComposite.setLayout(new GridLayout(3, false));
-		buttonComposite.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
+		// Right: buttons column (vertical)
+		Composite buttonComposite = new Composite(tableContainer, SWT.NONE);
+		buttonComposite.setLayout(new GridLayout(1, false));
+		buttonComposite.setLayoutData(new GridData(SWT.RIGHT, SWT.TOP, false, false));
 
 		Button addButton = new Button(buttonComposite, SWT.PUSH);
 		addButton.setText("Add...");
+		addButton.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
 		addButton.addSelectionListener(new SelectionAdapter() {
 			@Override
 			public void widgetSelected(SelectionEvent e) {
@@ -291,6 +299,7 @@ public class DelvePreferencePage extends PreferencePage implements IWorkbenchPre
 
 		Button removeButton = new Button(buttonComposite, SWT.PUSH);
 		removeButton.setText("Remove");
+		removeButton.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
 		removeButton.addSelectionListener(new SelectionAdapter() {
 			@Override
 			public void widgetSelected(SelectionEvent e) {
@@ -305,25 +314,41 @@ public class DelvePreferencePage extends PreferencePage implements IWorkbenchPre
 			}
 		});
 
-		Label spacer = new Label(buttonComposite, SWT.NONE);
-		spacer.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
+		Button resetButton = new Button(buttonComposite, SWT.PUSH);
+		resetButton.setText("Reset to Default");
+		resetButton.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
+		resetButton.addSelectionListener(new SelectionAdapter() {
+			@Override
+			public void widgetSelected(SelectionEvent e) {
+				TableItem[] selection = envVarsTable.getSelection();
+				if (selection.length > 0) {
+					String name = selection[0].getText(0);
+					String[] values = envVarsData.get(name);
+					if (values != null) {
+						values[1] = values[0]; // custom = default
+						selection[0].setText(2, values[0]);
+					}
+				}
+			}
+		});
+
+		// Initialize config table with hardcoded defaults
+		initializeConfigTable();
 
 		injectAllEnvCheckbox = new Button(configGroup, SWT.CHECK);
 		injectAllEnvCheckbox.setText(Messages.delveInjectAllEnvLabel);
 		injectAllEnvCheckbox.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
-
-		// Initialize config table with defaults
-		initializeConfigTable();
 	}
 
 	/**
-	 * Initialize the config table with default values from Delve config file
-	 * and merge with any saved custom values from preferences.
+	 * Initialize the config table with hardcoded defaults.
+	 * Custom value initial value equals default value.
+	 * Merges with any saved custom values from preferences.
 	 */
 	private void initializeConfigTable() {
 		envVarsData.clear();
 
-		// Get default configurations from Delve config file
+		// Get hardcoded default configurations
 		Map<String, String> dlvConfigs = GoToolChain.getAllDlvConfigurations();
 
 		// Get saved custom values from preferences
@@ -344,15 +369,16 @@ public class DelvePreferencePage extends PreferencePage implements IWorkbenchPre
 		// Use TreeMap for sorted output
 		Map<String, String[]> sortedData = new TreeMap<>();
 
-		// Add all configurations from Delve config
+		// Add all hardcoded configurations - custom value defaults to the default value
 		for (Map.Entry<String, String> entry : dlvConfigs.entrySet()) {
 			String configName = entry.getKey();
 			String defaultValue = entry.getValue();
 			String customValue = savedCustomValues.get(configName);
-			sortedData.put(configName, new String[] { defaultValue, customValue != null ? customValue : "" });
+			// If no saved custom value, initialize custom = default
+			sortedData.put(configName, new String[] { defaultValue, customValue != null ? customValue : defaultValue });
 		}
 
-		// Add any custom configurations that are not in Delve config (user-added)
+		// Add any custom configurations that are not in defaults (user-added)
 		for (Map.Entry<String, String> entry : savedCustomValues.entrySet()) {
 			String configName = entry.getKey();
 			if (!sortedData.containsKey(configName)) {
@@ -363,7 +389,6 @@ public class DelvePreferencePage extends PreferencePage implements IWorkbenchPre
 		envVarsData.putAll(sortedData);
 		populateConfigTable();
 	}
-
 	private int getColumnNameColumnIndex(Table table, int columnIndex) {
 		int x = 0;
 		for (int i = 0; i < columnIndex; i++) {

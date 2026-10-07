@@ -197,87 +197,45 @@ public class GoToolChain {
 		return result;
 	}
 
-
 	/**
-	 * Get all Delve debugger configurations by reading the config file.
-	 * Config file location:
-	 * - Windows: ~/.dlv/config.yml
-	 * - Linux/macOS: ~/.config/dlv/config.yml (or $XDG_CONFIG_HOME/dlv/config.yml)
+	 * Get all Delve debugger configurations (hardcoded defaults).
+	 * Based on Delve documentation: https://github.com/go-delve/delve/blob/master/Documentation/cli/config.md
 	 * @return Map of configuration name to default value
 	 */
 	public static Map<String, String> getAllDlvConfigurations() {
 		Map<String, String> result = new HashMap<>();
 		
-		// Try to read config file
-		String configPath = getDlvConfigPath();
-		if (configPath != null) {
-			java.io.File configFile = new java.io.File(configPath);
-			if (configFile.exists() && configFile.canRead()) {
-				try (BufferedReader reader = new BufferedReader(new java.io.FileReader(configFile))) {
-					String line;
-					while ((line = reader.readLine()) != null) {
-						line = line.trim();
-						// Skip comments and empty lines
-						if (line.isEmpty() || line.startsWith("#")) {
-							continue;
-						}
-						// Parse simple key: value pairs
-						int colonIndex = line.indexOf(':');
-						if (colonIndex > 0) {
-							String key = line.substring(0, colonIndex).trim();
-							String value = line.substring(colonIndex + 1).trim();
-							// Remove inline comments
-							int commentIndex = value.indexOf('#');
-							if (commentIndex >= 0) {
-								value = value.substring(0, commentIndex).trim();
-							}
-							if (!key.isEmpty()) {
-								result.put(key, value);
-							}
-						}
-					}
-					return result;
-				} catch (IOException e) {
-					LogUtils.logError("Failed to read Delve config file: ", e);
-				}
-			}
-		}
-		
-		// If config file doesn't exist or couldn't be read, return common defaults
-		result.put("max-string-len", "64");
-		result.put("max-array-values", "64");
-		result.put("max-variable-recurse", "1");
-		result.put("show-location-expr", "false");
-		result.put("substitute-path", "[]");
-		result.put("source-list-line-offset", "0");
-		result.put("source-list-line-count", "10");
+		result.put("aliases", "{}");
 		result.put("debug-info-directories", "[]");
+		result.put("disassemble-flavor", "");
+		result.put("eval-timeout", "100");
+		result.put("max-array-values", "64");
+		result.put("max-string-len", "64");
+		result.put("max-variable-recurse", "1");
+		result.put("position", "default");
+		result.put("prompt", "");
+		result.put("prompt-color", "");
+		result.put("show-location-expr", "false");
+		result.put("show-raw-strings", "false");
+		result.put("source-list-arrow-color", "");
+		result.put("source-list-comment-color", "");
+		result.put("source-list-keyword-color", "");
+		result.put("source-list-line-color", "");
+		result.put("source-list-line-count", "10");
+		result.put("source-list-number-color", "");
+		result.put("source-list-string-color", "");
+		result.put("source-list-tab-color", "");
+		result.put("stacktrace-basename-color", "");
+		result.put("stacktrace-function-color", "");
+		result.put("substitute-path", "[]");
+		result.put("tab", "");
+		result.put("trace-show-timestamp", "false");
 		
 		return result;
 	}
 
 	/**
-	 * Get the path to the Delve config file based on OS.
-	 */
-	private static String getDlvConfigPath() {
-		String os = System.getProperty("os.name");
-		String userHome = System.getProperty("user.home");
-		
-		if (os != null && os.toLowerCase().startsWith("win")) {
-			// Windows: ~/.dlv/config.yml
-			return userHome + java.io.File.separator + ".dlv" + java.io.File.separator + "config.yml";
-		} else {
-			// Linux/macOS: check XDG_CONFIG_HOME first, then ~/.config/dlv/config.yml
-			String xdgConfig = System.getenv("XDG_CONFIG_HOME");
-			if (xdgConfig != null && !xdgConfig.isEmpty()) {
-				return xdgConfig + java.io.File.separator + "dlv" + java.io.File.separator + "config.yml";
-			}
-			return userHome + java.io.File.separator + ".config" + java.io.File.separator + "dlv" + java.io.File.separator + "config.yml";
-		}
-	}
-	/**
 	 * Get custom environment variables from preferences.
-	 * @return Map of environment variable name to custom value
 	 */
 	public static Map<String, String> getEnvironmentVariables() {
 		Map<String, String> result = new HashMap<>();
