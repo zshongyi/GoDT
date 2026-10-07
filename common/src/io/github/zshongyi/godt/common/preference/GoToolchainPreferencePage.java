@@ -6,6 +6,7 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.TreeMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -25,6 +26,7 @@ import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Control;
 import org.eclipse.swt.widgets.Display;
 import org.eclipse.swt.widgets.FileDialog;
+import org.eclipse.swt.widgets.Group;
 import org.eclipse.swt.widgets.Label;
 import org.eclipse.swt.widgets.Table;
 import org.eclipse.swt.widgets.TableColumn;
@@ -33,6 +35,7 @@ import org.eclipse.swt.widgets.Text;
 import org.eclipse.ui.IWorkbench;
 import org.eclipse.ui.IWorkbenchPreferencePage;
 
+import io.github.zshongyi.godt.common.tooling.GoToolChain;
 import io.github.zshongyi.godt.common.ui.Messages;
 
 /**
@@ -53,11 +56,6 @@ public class GoToolchainPreferencePage extends PreferencePage implements IWorkbe
 	private String goVersion = null;
 
 	private static final Pattern GO_VERSION_PATTERN = Pattern.compile("go version (go[\\d.]+\\S*)\\s+.*");
-	private static final String[] DEFAULT_ENV_VARS = {
-		"GOROOT", "GOPATH", "GOPROXY", "GONOSUMDB", "GONOSUMCHECK",
-		"GOFLAGS", "GOINSECURE", "GOPRIVATE", "GOPUBLIC", "GOSUMDB",
-		"GOTOOLCHAIN", "GOCACHE", "GOMODCACHE", "GOENV"
-	};
 
 	public GoToolchainPreferencePage() {
 		super(Messages.goToolchainTitle);
@@ -104,7 +102,7 @@ public class GoToolchainPreferencePage extends PreferencePage implements IWorkbe
 		updateVersionDisplay();
 
 		Composite pathComposite = new Composite(parent, SWT.NONE);
-		pathComposite.setLayout(new GridLayout(3, false));
+		pathComposite.setLayout(new GridLayout(4, false));
 		pathComposite.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
 
 		Label pathLabel = new Label(pathComposite, SWT.NONE);
@@ -131,16 +129,28 @@ public class GoToolchainPreferencePage extends PreferencePage implements IWorkbe
 			}
 		});
 
+		Button upgradeButton = new Button(pathComposite, SWT.PUSH);
+		upgradeButton.setText("Upgrade Go");
+		upgradeButton.setToolTipText("Download and install the latest Go version");
+		upgradeButton.addSelectionListener(new SelectionAdapter() {
+			@Override
+			public void widgetSelected(SelectionEvent e) {
+				handleUpgradeGo();
+			}
+		});
+
 		Label separator = new Label(parent, SWT.SEPARATOR | SWT.HORIZONTAL);
 		separator.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
 	}
 
 	private void createEnvVarsSection(Composite parent) {
-		Label sectionTitle = new Label(parent, SWT.NONE);
-		sectionTitle.setText(Messages.envVarsSectionTitle);
-		sectionTitle.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
+		Group envVarsGroup = new Group(parent, SWT.NONE);
+		envVarsGroup.setText(Messages.envVarsSectionTitle);
+		envVarsGroup.setFont(boldFont);
+		envVarsGroup.setLayout(new GridLayout(1, false));
+		envVarsGroup.setLayoutData(new GridData(SWT.FILL, SWT.FILL, true, true));
 
-		filterText = new Text(parent, SWT.BORDER | SWT.SEARCH);
+		filterText = new Text(envVarsGroup, SWT.BORDER | SWT.SEARCH);
 		filterText.setMessage(Messages.envVarsFilterPlaceholder);
 		filterText.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
 		filterText.addModifyListener(new ModifyListener() {
@@ -150,7 +160,7 @@ public class GoToolchainPreferencePage extends PreferencePage implements IWorkbe
 			}
 		});
 
-		envVarsTable = new Table(parent, SWT.BORDER | SWT.FULL_SELECTION | SWT.H_SCROLL | SWT.V_SCROLL);
+		envVarsTable = new Table(envVarsGroup, SWT.BORDER | SWT.FULL_SELECTION | SWT.H_SCROLL | SWT.V_SCROLL);
 		envVarsTable.setHeaderVisible(true);
 		envVarsTable.setLinesVisible(true);
 		GridData tableData = new GridData(SWT.FILL, SWT.FILL, true, true);
@@ -179,7 +189,7 @@ public class GoToolchainPreferencePage extends PreferencePage implements IWorkbe
 		});
 
 		// Add checkbox for injecting all Go environment variables
-		injectAllEnvCheckbox = new Button(parent, SWT.CHECK);
+		injectAllEnvCheckbox = new Button(envVarsGroup, SWT.CHECK);
 		injectAllEnvCheckbox.setText("Inject all Go environment variables (including default values)");
 		injectAllEnvCheckbox.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
 		injectAllEnvCheckbox.setToolTipText("When checked, all Go environment variables (including defaults) will be injected when executing Go scripts. When unchecked, only user-customized variables will be injected.");
@@ -187,15 +197,33 @@ public class GoToolchainPreferencePage extends PreferencePage implements IWorkbe
 
 	private void initializeEnvVars() {
 		envVarsData.clear();
-		IPreferenceStore store = getPreferenceStore();
-		String savedJson = store.getString(GoEnvPreferenceConstants.GO_ENV_VARS);
-		Map<String, String> savedVars = parseEnvVarsJson(savedJson);
+		
+		// Get all Go environment variables from 'go env -json'
+		Map<String, String> goEnvVars = GoToolChain.getAllGoEnvironmentVariables();
+		
+		// Get custom environment variables from preferences
+		Map<String, String> savedVars = GoToolChain.getEnvironmentVariables();
 
-		for (String varName : DEFAULT_ENV_VARS) {
-			String defaultValue = System.getenv(varName);
+		// Use TreeMap to sort by name
+		Map<String, String[]> sortedData = new TreeMap<>();
+		
+		// Add all variables from go env
+		for (Map.Entry<String, String> entry : goEnvVars.entrySet()) {
+			String varName = entry.getKey();
+			String defaultValue = entry.getValue();
 			String customValue = savedVars.get(varName);
-			envVarsData.put(varName, new String[]{defaultValue, customValue});
+			sortedData.put(varName, new String[]{defaultValue, customValue});
 		}
+		
+		// Add any custom variables that are not in go env (user-added)
+		for (Map.Entry<String, String> entry : savedVars.entrySet()) {
+			String varName = entry.getKey();
+			if (!sortedData.containsKey(varName)) {
+				sortedData.put(varName, new String[]{"", entry.getValue()});
+			}
+		}
+		
+		envVarsData.putAll(sortedData);
 		filterEnvVars();
 	}
 
@@ -287,7 +315,7 @@ public class GoToolchainPreferencePage extends PreferencePage implements IWorkbe
 		if (versionLabel != null && !versionLabel.isDisposed()) {
 			if (goVersion != null) {
 				versionLabel.setText(Messages.goVersionLabel + goVersion);
-				versionLabel.setForeground(Display.getDefault().getSystemColor(SWT.COLOR_RED));
+				versionLabel.setForeground(Display.getDefault().getSystemColor(SWT.COLOR_DARK_GREEN));
 			} else {
 				String path = goPathText != null ? goPathText.getText().trim() : "";
 				if (path.isEmpty() && detectedGoPath == null) {
@@ -401,35 +429,25 @@ public class GoToolchainPreferencePage extends PreferencePage implements IWorkbe
 		return value.replace("\\", "\\\\").replace("\"", "\\\"");
 	}
 
-	private Map<String, String> parseEnvVarsJson(String json) {
-		Map<String, String> result = new HashMap<>();
-		if (json == null || json.isEmpty() || json.equals("{}")) return result;
-
-		json = json.trim();
-		if (json.startsWith("{")) json = json.substring(1);
-		if (json.endsWith("}")) json = json.substring(0, json.length() - 1);
-
-		String[] pairs = json.split(",");
-		for (String pair : pairs) {
-			pair = pair.trim();
-			if (pair.isEmpty()) continue;
-			int colonIdx = pair.indexOf(":");
-			if (colonIdx > 0) {
-				String key = unquoteJson(pair.substring(0, colonIdx).trim());
-				String value = unquoteJson(pair.substring(colonIdx + 1).trim());
-				if (!key.isEmpty()) {
-					result.put(key, value);
-				}
-			}
+	/**
+	 * Handle Go upgrade by opening the Go download page.
+	 */
+	private void handleUpgradeGo() {
+		String currentVersion = goVersion != null ? goVersion : "unknown";
+		
+		org.eclipse.jface.dialogs.MessageDialog.openInformation(getShell(), "Upgrade Go",
+			"Current Go version: " + currentVersion + "\n\n" +
+			"Opening Go download page...\n\n" +
+			"Please download and install the latest version manually.\n" +
+			"After installation, you may need to restart Eclipse.");
+		
+		// Open Go download page in browser
+		try {
+			org.eclipse.swt.program.Program.launch("https://go.dev/dl/");
+		} catch (Exception e) {
+			org.eclipse.jface.dialogs.MessageDialog.openError(getShell(), "Error",
+					"Failed to open browser: " + e.getMessage());
 		}
-		return result;
-	}
-
-	private String unquoteJson(String s) {
-		if (s.startsWith("\"") && s.endsWith("\"")) {
-			s = s.substring(1, s.length() - 1);
-		}
-		return s.replace("\\\"", "\"").replace("\\\\", "\\");
 	}
 
 	@Override

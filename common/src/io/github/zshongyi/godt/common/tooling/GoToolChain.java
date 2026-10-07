@@ -156,6 +156,48 @@ public class GoToolChain {
 	}
 
 	/**
+	 * Get all Go environment variables by executing 'go env -json'.
+	 * @return Map of environment variable name to default value from go env
+	 */
+	public static Map<String, String> getAllGoEnvironmentVariables() {
+		Map<String, String> result = new HashMap<>();
+		try {
+			String goBinary = getGoBinary();
+			ProcessBuilder pb = new ProcessBuilder(goBinary, "env", "-json");
+			pb.redirectErrorStream(false);
+			Process process = pb.start();
+			
+			StringBuilder output = new StringBuilder();
+			try (InputStreamReader reader = new InputStreamReader(process.getInputStream());
+					BufferedReader bufferedReader = new BufferedReader(reader)) {
+				String line;
+				while ((line = bufferedReader.readLine()) != null) {
+					output.append(line);
+				}
+			}
+			
+			int exitCode = process.waitFor();
+			if (exitCode == 0) {
+				String json = output.toString();
+				// Parse JSON: {"KEY":"value",...}
+				java.util.regex.Pattern pairPattern = java.util.regex.Pattern.compile(
+						"\"((?:[^\"\\\\]|\\\\.)*)\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"");
+				java.util.regex.Matcher matcher = pairPattern.matcher(json);
+				while (matcher.find()) {
+					String key = unescapeJson(matcher.group(1));
+					String value = unescapeJson(matcher.group(2));
+					if (!key.isEmpty()) {
+						result.put(key, value);
+					}
+				}
+			}
+		} catch (IOException | InterruptedException e) {
+			LogUtils.logError("Failed to get Go environment variables: ", e);
+		}
+		return result;
+	}
+
+	/**
 	 * Get custom environment variables from preferences.
 	 * @return Map of environment variable name to custom value
 	 */
@@ -166,30 +208,20 @@ public class GoToolChain {
 		if (json == null || json.isEmpty() || json.equals("{}")) {
 			return result;
 		}
-		// Simple JSON parser
-		json = json.trim();
-		if (json.startsWith("{")) json = json.substring(1);
-		if (json.endsWith("}")) json = json.substring(0, json.length() - 1);
-		String[] pairs = json.split(",");
-		for (String pair : pairs) {
-			pair = pair.trim();
-			if (pair.isEmpty()) continue;
-			int colonIdx = pair.indexOf(":");
-			if (colonIdx > 0) {
-				String key = unquoteJson(pair.substring(0, colonIdx).trim());
-				String value = unquoteJson(pair.substring(colonIdx + 1).trim());
-				if (!key.isEmpty()) {
-					result.put(key, value);
-				}
+		// Quote-aware JSON parser: match "key":"value" pairs
+		java.util.regex.Pattern pairPattern = java.util.regex.Pattern.compile("\"((?:[^\"\\\\]|\\\\.)*)\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"");
+		java.util.regex.Matcher matcher = pairPattern.matcher(json);
+		while (matcher.find()) {
+			String key = unescapeJson(matcher.group(1));
+			String value = unescapeJson(matcher.group(2));
+			if (!key.isEmpty()) {
+				result.put(key, value);
 			}
 		}
 		return result;
 	}
 
-	private static String unquoteJson(String s) {
-		if (s.startsWith("\"") && s.endsWith("\"")) {
-			s = s.substring(1, s.length() - 1);
-		}
+	private static String unescapeJson(String s) {
 		return s.replace("\\\"", "\"").replace("\\\\", "\\");
 	}
 

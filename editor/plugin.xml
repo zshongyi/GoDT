@@ -79,14 +79,12 @@
              id="io.github.zshongyi.godt.common.preference.GoToolchainPreferencePage"
              name="Go Toolchain">
        </page>
-       <!-- Gopls preference page temporarily disabled
-       <page
-             category="io.github.zshongyi.godt.common.preference.CategoryPreferencePage"
-             class="io.github.zshongyi.godt.editor.preference.GoplsPreferencePage"
-             id="io.github.zshongyi.godt.editor.preference.GoplsPreferencePage"
-             name="Gopls">
-       </page>
-       -->
+        <page
+              category="io.github.zshongyi.godt.common.preference.CategoryPreferencePage"
+              class="io.github.zshongyi.godt.editor.preference.GoplsPreferencePage"
+              id="io.github.zshongyi.godt.editor.preference.GoplsPreferencePage"
+              name="Gopls">
+        </page>
     </extension>
     <extension
           point="org.eclipse.core.runtime.preferences">

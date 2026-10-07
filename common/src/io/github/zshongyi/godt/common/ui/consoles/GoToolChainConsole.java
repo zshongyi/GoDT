@@ -28,7 +28,7 @@ public class GoToolChainConsole {
 
 	}
 
-	private static final String GO_TOOL_CHAIN_CONSOLE = "Go Tool Chain";
+	private static final String GO_TOOLCHAIN_CONSOLE = "Go ToolChain";
 	protected static final String ATTRIBUTE_PROJECT = "project";
 
 	private static MessageConsoleStream consoleStdout;
@@ -39,10 +39,10 @@ public class GoToolChainConsole {
 		IConsoleManager consoleManager = plugin.getConsoleManager();
 		IConsole[] existingConsoles = consoleManager.getConsoles();
 		for (int i = 0; i < existingConsoles.length; i++)
-			if (GO_TOOL_CHAIN_CONSOLE.equals(existingConsoles[i].getName()))
+			if (GO_TOOLCHAIN_CONSOLE.equals(existingConsoles[i].getName()))
 				return (MessageConsole) existingConsoles[i];
 		// no console found, so create a new one
-		MessageConsole console = new MessageConsole(GO_TOOL_CHAIN_CONSOLE, null);
+		MessageConsole console = new MessageConsole(GO_TOOLCHAIN_CONSOLE, null);
 		consoleManager.addConsoles(new IConsole[] { console });
 		console.setConsoleAutoScrollLock(true);
 		console.addPatternMatchListener(new GoToolChainConsolePatternMatchListener());
