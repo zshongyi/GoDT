@@ -122,9 +122,12 @@ public class GoplsStreamConnectionProvider extends ProcessStreamConnectionProvid
 		}
 
 		// Logfile
-		String logfile = store.getString(GoplsPreferenceConstants.GOPLS_LOGFILE);
-		if (logfile != null && !logfile.trim().isEmpty()) {
-			commands.add("-logfile=" + logfile.trim());
+		boolean logfileEnabled = !"false".equals(store.getString(GoplsPreferenceConstants.GOPLS_LOGFILE_ENABLED));
+		if (logfileEnabled) {
+			String logfile = store.getString(GoplsPreferenceConstants.GOPLS_LOGFILE);
+			if (logfile != null && !logfile.trim().isEmpty()) {
+				commands.add("-logfile=" + logfile.trim());
+			}
 		}
 
 		// RPC trace
@@ -133,15 +136,21 @@ public class GoplsStreamConnectionProvider extends ProcessStreamConnectionProvid
 		}
 
 		// Debug address
-		String debugAddr = store.getString(GoplsPreferenceConstants.GOPLS_DEBUG_ADDR);
-		if (debugAddr != null && !debugAddr.trim().isEmpty()) {
-			commands.add("-debug=" + debugAddr.trim());
+		boolean debugAddrEnabled = !"false".equals(store.getString(GoplsPreferenceConstants.GOPLS_DEBUG_ADDR_ENABLED));
+		if (debugAddrEnabled) {
+			String debugAddr = store.getString(GoplsPreferenceConstants.GOPLS_DEBUG_ADDR);
+			if (debugAddr != null && !debugAddr.trim().isEmpty()) {
+				commands.add("-debug=" + debugAddr.trim());
+			}
 		}
 
 		// Panic timeout
-		String panicTimeout = store.getString(GoplsPreferenceConstants.GOPLS_PANIC_TIMEOUT);
-		if (panicTimeout != null && !panicTimeout.trim().isEmpty()) {
-			commands.add("-panic-timeout=" + panicTimeout.trim());
+		boolean panicTimeoutEnabled = !"false".equals(store.getString(GoplsPreferenceConstants.GOPLS_PANIC_TIMEOUT_ENABLED));
+		if (panicTimeoutEnabled) {
+			String panicTimeout = store.getString(GoplsPreferenceConstants.GOPLS_PANIC_TIMEOUT);
+			if (panicTimeout != null && !panicTimeout.trim().isEmpty()) {
+				commands.add("-panic-timeout=" + panicTimeout.trim());
+			}
 		}
 	}
 

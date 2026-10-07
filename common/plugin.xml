@@ -8,6 +8,7 @@
              id="io.github.zshongyi.godt.common.preference.CategoryPreferencePage"
              name="GoDT">
        </page>
+
     </extension>
       <extension
          point="org.eclipse.debug.core.launchConfigurationTypes">

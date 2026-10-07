@@ -2,7 +2,7 @@ Manifest-Version: 1.0
 Bundle-ManifestVersion: 2
 Bundle-Name: Common
 Bundle-SymbolicName: io.github.zshongyi.godt.common;singleton:=true
-Bundle-Version: 0.3.2.qualifier
+Bundle-Version: 0.4.0.daily202610072207
 Automatic-Module-Name: io.github.zshongyi.godt.common
 Bundle-RequiredExecutionEnvironment: JavaSE-16
 Require-Bundle: org.eclipse.ui;bundle-version="3.119.100",
@@ -17,5 +17,6 @@ Require-Bundle: org.eclipse.ui;bundle-version="3.119.100",
  org.eclipse.debug.ui;bundle-version="3.15.100"
 Export-Package: io.github.zshongyi.godt.common.preference,
  io.github.zshongyi.godt.common.tooling,
+ io.github.zshongyi.godt.common.ui,
  io.github.zshongyi.godt.common.ui.consoles
 Import-Package: org.eclipse.ui.texteditor

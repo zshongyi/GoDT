@@ -30,6 +30,7 @@ public class Messages extends NLS {
 	public static String goplsConfigModeAdvanced;
 	public static String goplsAdvancedArgsLabel;
 	public static String goplsAdvancedArgsTooltip;
+	public static String goplsAdvancedOptionsLabel;
 	
 	public static String goplsVerboseLabel;
 	public static String goplsVerboseTooltip;

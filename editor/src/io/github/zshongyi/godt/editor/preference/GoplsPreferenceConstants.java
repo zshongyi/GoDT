@@ -32,14 +32,23 @@ public class GoplsPreferenceConstants {
 	/** Enable logfile (-logfile flag) */
 	public static final String GOPLS_LOGFILE = "GoplsLogfile";
 	
+	/** Whether logfile parameter is enabled */
+	public static final String GOPLS_LOGFILE_ENABLED = "GoplsLogfileEnabled";
+	
 	/** Enable RPC trace (-rpc.trace flag) */
 	public static final String GOPLS_RPC_TRACE = "GoplsRpcTrace";
 	
 	/** Enable debug address (-debug flag) */
 	public static final String GOPLS_DEBUG_ADDR = "GoplsDebugAddr";
 	
+	/** Whether debug address parameter is enabled */
+	public static final String GOPLS_DEBUG_ADDR_ENABLED = "GoplsDebugAddrEnabled";
+	
 	/** Enable panic timeout (-panic-timeout flag) */
 	public static final String GOPLS_PANIC_TIMEOUT = "GoplsPanicTimeout";
+	
+	/** Whether panic timeout parameter is enabled */
+	public static final String GOPLS_PANIC_TIMEOUT_ENABLED = "GoplsPanicTimeoutEnabled";
 	
 	// Configuration mode values
 	public static final String MODE_SIMPLE = "simple";

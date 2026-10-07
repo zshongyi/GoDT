@@ -4,11 +4,10 @@ import java.io.BufferedReader;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStreamReader;
-import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+
 import org.eclipse.jface.dialogs.MessageDialog;
-import org.eclipse.jface.dialogs.ProgressMonitorDialog;
 import org.eclipse.jface.preference.IPreferenceStore;
 import org.eclipse.jface.preference.PreferencePage;
 import org.eclipse.swt.SWT;
@@ -30,6 +29,8 @@ import org.eclipse.ui.IWorkbenchPreferencePage;
 import io.github.zshongyi.godt.common.preference.GoEnvPreferenceConstants;
 import io.github.zshongyi.godt.common.preference.GoEnvPreferencePlugin;
 import io.github.zshongyi.godt.common.tooling.GoToolChain;
+import io.github.zshongyi.godt.common.ui.ConfigModeSwitcher;
+import io.github.zshongyi.godt.common.ui.GoToolInstaller;
 import io.github.zshongyi.godt.common.ui.consoles.GoToolChainConsole;
 import io.github.zshongyi.godt.editor.ui.Messages;
 
@@ -48,21 +49,19 @@ public class GoplsPreferencePage extends PreferencePage implements IWorkbenchPre
 
 	// Simple mode controls
 	private Button verboseCheckbox;
+	private Button logfileCheckbox;
 	private Text logfileText;
 	private Button rpcTraceCheckbox;
+	private Button debugAddrCheckbox;
 	private Text debugAddrText;
+	private Button panicTimeoutCheckbox;
 	private Text panicTimeoutText;
 
 	// Advanced mode controls
 	private Text advancedArgsText;
 
 	// Mode switching
-	private Button simpleModeRadio;
-	private Button advancedModeRadio;
-	private Composite modeStackComposite;
-	private StackLayout modeStackLayout;
-	private Composite simpleModeComposite;
-	private Composite advancedModeComposite;
+	private ConfigModeSwitcher modeSwitcher;
 
 	private static final Pattern GOPLS_VERSION_PATTERN = Pattern
 			.compile("golang\\.org/x/tools/gopls\\s+v([\\d.]+\\S*)");
@@ -156,102 +155,119 @@ public class GoplsPreferencePage extends PreferencePage implements IWorkbenchPre
 		argsGroup.setLayout(new GridLayout(1, false));
 		argsGroup.setLayoutData(new GridData(SWT.FILL, SWT.FILL, true, true));
 
-		// Mode selection
-		Composite modeComposite = new Composite(argsGroup, SWT.NONE);
-		modeComposite.setLayout(new GridLayout(3, false));
-		modeComposite.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
+		// Use common ConfigModeSwitcher
+		modeSwitcher = new ConfigModeSwitcher(argsGroup, GoplsPreferenceConstants.GOPLS_CONFIG_MODE,
+				getPreferenceStore(), Messages.goplsConfigModeSimple, Messages.goplsConfigModeAdvanced);
 
-		Label modeLabel = new Label(modeComposite, SWT.NONE);
-		modeLabel.setText(Messages.goplsConfigModeLabel);
-
-		simpleModeRadio = new Button(modeComposite, SWT.RADIO);
-		simpleModeRadio.setText(Messages.goplsConfigModeSimple);
-		simpleModeRadio.addSelectionListener(new org.eclipse.swt.events.SelectionAdapter() {
-			@Override
-			public void widgetSelected(org.eclipse.swt.events.SelectionEvent e) {
-				if (simpleModeRadio.getSelection()) {
-					modeStackLayout.topControl = simpleModeComposite;
-					modeStackComposite.layout();
-				}
-			}
-		});
-
-		advancedModeRadio = new Button(modeComposite, SWT.RADIO);
-		advancedModeRadio.setText(Messages.goplsConfigModeAdvanced);
-		advancedModeRadio.addSelectionListener(new org.eclipse.swt.events.SelectionAdapter() {
-			@Override
-			public void widgetSelected(org.eclipse.swt.events.SelectionEvent e) {
-				if (advancedModeRadio.getSelection()) {
-					modeStackLayout.topControl = advancedModeComposite;
-					modeStackComposite.layout();
-				}
-			}
-		});
-
-		// Stack layout for mode switching
-		modeStackComposite = new Composite(argsGroup, SWT.NONE);
-		modeStackLayout = new StackLayout();
-		modeStackComposite.setLayout(modeStackLayout);
-		modeStackComposite.setLayoutData(new GridData(SWT.FILL, SWT.FILL, true, true));
-
-		// Simple mode composite
-		simpleModeComposite = new Composite(modeStackComposite, SWT.NONE);
-		simpleModeComposite.setLayout(new GridLayout(2, false));
-		simpleModeComposite.setLayoutData(new GridData(SWT.FILL, SWT.FILL, true, true));
-		createSimpleModeControls(simpleModeComposite);
-
-		// Advanced mode composite
-		advancedModeComposite = new Composite(modeStackComposite, SWT.NONE);
-		advancedModeComposite.setLayout(new GridLayout(1, false));
-		advancedModeComposite.setLayoutData(new GridData(SWT.FILL, SWT.FILL, true, true));
-		createAdvancedModeControls(advancedModeComposite);
+		createSimpleModeControls(modeSwitcher.getSimpleComposite());
+		createAdvancedModeControls(modeSwitcher.getAdvancedComposite());
 	}
 
 	private void createSimpleModeControls(Composite parent) {
-		// Verbose checkbox
-		verboseCheckbox = new Button(parent, SWT.CHECK);
-		verboseCheckbox.setText(Messages.goplsVerboseLabel);
-		verboseCheckbox.setToolTipText(Messages.goplsVerboseTooltip);
-		verboseCheckbox.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false, 2, 1));
+		// Verbose: [checkbox][label][spacer] - aligned with input fields
+		Composite verboseComposite = new Composite(parent, SWT.NONE);
+		verboseComposite.setLayout(new GridLayout(3, false));
+		verboseComposite.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
 
-		// Logfile
-		Label logfileLabel = new Label(parent, SWT.NONE);
+		verboseCheckbox = new Button(verboseComposite, SWT.CHECK);
+		verboseCheckbox.setToolTipText(Messages.goplsVerboseTooltip);
+
+		Label verboseLabel = new Label(verboseComposite, SWT.NONE);
+		verboseLabel.setText(Messages.goplsVerboseLabel);
+		verboseLabel.setToolTipText(Messages.goplsVerboseTooltip);
+
+		new Label(verboseComposite, SWT.NONE); // spacer for alignment
+
+		// Logfile: [checkbox][label][text]
+		Composite logfileComposite = new Composite(parent, SWT.NONE);
+		logfileComposite.setLayout(new GridLayout(3, false));
+		logfileComposite.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
+
+		logfileCheckbox = new Button(logfileComposite, SWT.CHECK);
+		logfileCheckbox.setToolTipText(Messages.goplsLogfileTooltip);
+		logfileCheckbox.addSelectionListener(new org.eclipse.swt.events.SelectionAdapter() {
+			@Override
+			public void widgetSelected(org.eclipse.swt.events.SelectionEvent e) {
+				logfileText.setEnabled(logfileCheckbox.getSelection());
+			}
+		});
+
+		Label logfileLabel = new Label(logfileComposite, SWT.NONE);
 		logfileLabel.setText(Messages.goplsLogfileLabel);
 		logfileLabel.setToolTipText(Messages.goplsLogfileTooltip);
 
-		logfileText = new Text(parent, SWT.BORDER);
+		logfileText = new Text(logfileComposite, SWT.BORDER);
 		logfileText.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
 		logfileText.setToolTipText(Messages.goplsLogfileTooltip);
 		logfileText.setMessage("C:\\gopls.log");
 
-		// RPC trace checkbox
-		rpcTraceCheckbox = new Button(parent, SWT.CHECK);
-		rpcTraceCheckbox.setText(Messages.goplsRpcTraceLabel);
-		rpcTraceCheckbox.setToolTipText(Messages.goplsRpcTraceTooltip);
-		rpcTraceCheckbox.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false, 2, 1));
+		// RPC trace: [checkbox][label][spacer] - aligned with input fields
+		Composite rpcTraceComposite = new Composite(parent, SWT.NONE);
+		rpcTraceComposite.setLayout(new GridLayout(3, false));
+		rpcTraceComposite.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
 
-		// Debug address
-		Label debugAddrLabel = new Label(parent, SWT.NONE);
+		rpcTraceCheckbox = new Button(rpcTraceComposite, SWT.CHECK);
+		rpcTraceCheckbox.setToolTipText(Messages.goplsRpcTraceTooltip);
+
+		Label rpcTraceLabel = new Label(rpcTraceComposite, SWT.NONE);
+		rpcTraceLabel.setText(Messages.goplsRpcTraceLabel);
+		rpcTraceLabel.setToolTipText(Messages.goplsRpcTraceTooltip);
+
+		new Label(rpcTraceComposite, SWT.NONE); // spacer for alignment
+
+		// Debug address: [checkbox][label][text]
+		Composite debugAddrComposite = new Composite(parent, SWT.NONE);
+		debugAddrComposite.setLayout(new GridLayout(3, false));
+		debugAddrComposite.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
+
+		debugAddrCheckbox = new Button(debugAddrComposite, SWT.CHECK);
+		debugAddrCheckbox.setToolTipText(Messages.goplsDebugAddrTooltip);
+		debugAddrCheckbox.addSelectionListener(new org.eclipse.swt.events.SelectionAdapter() {
+			@Override
+			public void widgetSelected(org.eclipse.swt.events.SelectionEvent e) {
+				debugAddrText.setEnabled(debugAddrCheckbox.getSelection());
+			}
+		});
+
+		Label debugAddrLabel = new Label(debugAddrComposite, SWT.NONE);
 		debugAddrLabel.setText(Messages.goplsDebugAddrLabel);
 		debugAddrLabel.setToolTipText(Messages.goplsDebugAddrTooltip);
 
-		debugAddrText = new Text(parent, SWT.BORDER);
+		debugAddrText = new Text(debugAddrComposite, SWT.BORDER);
 		debugAddrText.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
 		debugAddrText.setToolTipText(Messages.goplsDebugAddrTooltip);
 		debugAddrText.setMessage(":6060");
 
-		// Panic timeout
-		Label panicTimeoutLabel = new Label(parent, SWT.NONE);
+		// Panic timeout: [checkbox][label][text]
+		Composite panicTimeoutComposite = new Composite(parent, SWT.NONE);
+		panicTimeoutComposite.setLayout(new GridLayout(3, false));
+		panicTimeoutComposite.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
+
+		panicTimeoutCheckbox = new Button(panicTimeoutComposite, SWT.CHECK);
+		panicTimeoutCheckbox.setToolTipText(Messages.goplsPanicTimeoutTooltip);
+		panicTimeoutCheckbox.addSelectionListener(new org.eclipse.swt.events.SelectionAdapter() {
+			@Override
+			public void widgetSelected(org.eclipse.swt.events.SelectionEvent e) {
+				panicTimeoutText.setEnabled(panicTimeoutCheckbox.getSelection());
+			}
+		});
+
+		Label panicTimeoutLabel = new Label(panicTimeoutComposite, SWT.NONE);
 		panicTimeoutLabel.setText(Messages.goplsPanicTimeoutLabel);
 		panicTimeoutLabel.setToolTipText(Messages.goplsPanicTimeoutTooltip);
 
-		panicTimeoutText = new Text(parent, SWT.BORDER);
+		panicTimeoutText = new Text(panicTimeoutComposite, SWT.BORDER);
 		panicTimeoutText.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
 		panicTimeoutText.setToolTipText(Messages.goplsPanicTimeoutTooltip);
 		panicTimeoutText.setMessage("30s");
 	}
 
 	private void createAdvancedModeControls(Composite parent) {
+		Label advancedLabel = new Label(parent, SWT.NONE);
+		advancedLabel.setText(Messages.goplsAdvancedOptionsLabel);
+		GridData advancedLabelData = new GridData(SWT.LEFT, SWT.CENTER, false, false, 3, 1);
+		advancedLabel.setLayoutData(advancedLabelData);
+
 		Label label = new Label(parent, SWT.NONE);
 		label.setText(Messages.goplsAdvancedArgsLabel);
 		label.setToolTipText(Messages.goplsAdvancedArgsTooltip);
@@ -292,88 +308,32 @@ public class GoplsPreferencePage extends PreferencePage implements IWorkbenchPre
 			return;
 		}
 
-		final String finalGoBinaryPath = goBinaryPath;
-		try {
-			ProgressMonitorDialog pmd = new ProgressMonitorDialog(getShell());
-			pmd.run(true, true, monitor -> {
-				try {
-					// Log command to Go ToolChain console
-					String commandLine = finalGoBinaryPath + " install golang.org/x/tools/gopls@latest";
-					GoToolChainConsole.stdout("========================================");
-					GoToolChainConsole.stdout("Installing/Updating gopls...");
-					GoToolChainConsole.stdout("Command: " + commandLine);
-					GoToolChainConsole.stdout("========================================");
-					monitor.worked(10);
-
-					ProcessBuilder pb = new ProcessBuilder(finalGoBinaryPath, "install", "golang.org/x/tools/gopls@latest");
-					pb.redirectErrorStream(true);
-					
-					// Apply user-configured Go environment variables
-					Map<String, String> envVars = GoToolChain.getEnvironmentVariables();
-					if (!envVars.isEmpty()) {
-						Map<String, String> processEnv = pb.environment();
-						processEnv.putAll(envVars);
-						GoToolChainConsole.stdout("Applied " + envVars.size() + " environment variables from Go preferences:");
-						for (Map.Entry<String, String> entry : envVars.entrySet()) {
-							GoToolChainConsole.stdout("  " + entry.getKey() + "=" + entry.getValue());
-						}
-					}
-					
-					Process process = pb.start();
-
-					StringBuilder output = new StringBuilder();
-					try (BufferedReader reader = new BufferedReader(
-							new InputStreamReader(process.getInputStream()))) {
-						String line;
-						while ((line = reader.readLine()) != null) {
-							output.append(line).append("\n");
-							GoToolChainConsole.stdout(line);
-							monitor.worked(5);
-						}
-					}
-
-					int exitCode = process.waitFor();
-					monitor.worked(60);
-
+		GoToolInstaller.install("gopls", goBinaryPath, "golang.org/x/tools/gopls@latest", getShell(),
+				output -> {
 					Display.getDefault().syncExec(() -> {
-						if (exitCode == 0) {
-							GoToolChainConsole.stdout("========================================");
-							GoToolChainConsole.stdout("gopls installation completed successfully.");
-							// Find the newly installed gopls
-							String newGoplsPath = findGoplsInPath();
-							if (newGoplsPath != null) {
-								goplsPathText.setText(newGoplsPath);
-								String newVersion = getGoplsVersion(newGoplsPath);
-								GoToolChainConsole.stdout("gopls path: " + newGoplsPath);
-								GoToolChainConsole.stdout("gopls version: " + (newVersion != null ? newVersion : "unknown"));
-								MessageDialog.openInformation(getShell(), Messages.goplsDownloadTitle,
-										Messages.goplsDownloadSuccess + (newVersion != null ? newVersion : "unknown"));
-							} else {
-								GoToolChainConsole.stderr("Warning: gopls installed but not found in PATH.");
-								MessageDialog.openWarning(getShell(), Messages.goplsDownloadTitle,
-										"Gopls installed but not found in PATH. You may need to restart Eclipse or add GOPATH/bin to PATH.");
-							}
+						GoToolChainConsole.stdout("gopls installation completed successfully.");
+						String newGoplsPath = findGoplsInPath();
+						if (newGoplsPath != null) {
+							goplsPathText.setText(newGoplsPath);
+							String newVersion = getGoplsVersion(newGoplsPath);
+							GoToolChainConsole.stdout("gopls path: " + newGoplsPath);
+							GoToolChainConsole.stdout("gopls version: " + (newVersion != null ? newVersion : "unknown"));
+							MessageDialog.openInformation(getShell(), Messages.goplsDownloadTitle,
+									Messages.goplsDownloadSuccess + (newVersion != null ? newVersion : "unknown"));
 						} else {
-							GoToolChainConsole.stderr("========================================");
-							GoToolChainConsole.stderr("gopls installation failed with exit code: " + exitCode);
-							MessageDialog.openError(getShell(), Messages.goplsDownloadTitle,
-									Messages.goplsDownloadFailed + output.toString());
+							GoToolChainConsole.stderr("Warning: gopls installed but not found in PATH.");
+							MessageDialog.openWarning(getShell(), Messages.goplsDownloadTitle,
+									"Gopls installed but not found in PATH. You may need to restart Eclipse or add GOPATH/bin to PATH.");
 						}
 					});
-				} catch (Exception e) {
-					GoToolChainConsole.stderr("Exception during gopls installation: " + e.getMessage());
+				},
+				error -> {
+					GoToolChainConsole.stderr("gopls installation failed: " + error);
 					Display.getDefault().syncExec(() -> {
 						MessageDialog.openError(getShell(), Messages.goplsDownloadTitle,
-								Messages.goplsDownloadFailed + e.getMessage());
+								Messages.goplsDownloadFailed + error);
 					});
-				} finally {
-					monitor.done();
-				}
-			});
-		} catch (Exception e) {
-			GoToolChainConsole.stderr("Failed to start gopls installation: " + e.getMessage());
-			MessageDialog.openError(getShell(), "Error", "Failed to install/update gopls: " + e.getMessage());
-		}
+				});
 	}
 
 	private void validateGoplsBinary() {
@@ -492,30 +452,29 @@ public class GoplsPreferencePage extends PreferencePage implements IWorkbenchPre
 		}
 
 		// Load mode
-		String mode = store.getString(GoplsPreferenceConstants.GOPLS_CONFIG_MODE);
-		if (GoplsPreferenceConstants.MODE_ADVANCED.equals(mode)) {
-			advancedModeRadio.setSelection(true);
-			modeStackLayout.topControl = advancedModeComposite;
-		} else {
-			simpleModeRadio.setSelection(true);
-			modeStackLayout.topControl = simpleModeComposite;
-		}
+		modeSwitcher.loadMode();
 
 		// Load simple mode settings
 		verboseCheckbox.setSelection(store.getBoolean(GoplsPreferenceConstants.GOPLS_VERBOSE));
+		logfileCheckbox.setSelection(!"false".equals(store.getString(GoplsPreferenceConstants.GOPLS_LOGFILE_ENABLED)));
 		String logfile = store.getString(GoplsPreferenceConstants.GOPLS_LOGFILE);
 		if (logfile != null && !logfile.isEmpty()) {
 			logfileText.setText(logfile);
 		}
+		logfileText.setEnabled(logfileCheckbox.getSelection());
 		rpcTraceCheckbox.setSelection(store.getBoolean(GoplsPreferenceConstants.GOPLS_RPC_TRACE));
+		debugAddrCheckbox.setSelection(!"false".equals(store.getString(GoplsPreferenceConstants.GOPLS_DEBUG_ADDR_ENABLED)));
 		String debugAddr = store.getString(GoplsPreferenceConstants.GOPLS_DEBUG_ADDR);
 		if (debugAddr != null && !debugAddr.isEmpty()) {
 			debugAddrText.setText(debugAddr);
 		}
+		debugAddrText.setEnabled(debugAddrCheckbox.getSelection());
+		panicTimeoutCheckbox.setSelection(!"false".equals(store.getString(GoplsPreferenceConstants.GOPLS_PANIC_TIMEOUT_ENABLED)));
 		String panicTimeout = store.getString(GoplsPreferenceConstants.GOPLS_PANIC_TIMEOUT);
 		if (panicTimeout != null && !panicTimeout.isEmpty()) {
 			panicTimeoutText.setText(panicTimeout);
 		}
+		panicTimeoutText.setEnabled(panicTimeoutCheckbox.getSelection());
 
 		// Load advanced mode settings
 		String advancedArgs = store.getString(GoplsPreferenceConstants.GOPLS_COMMAND_ARGS);
@@ -523,7 +482,6 @@ public class GoplsPreferencePage extends PreferencePage implements IWorkbenchPre
 			advancedArgsText.setText(advancedArgs);
 		}
 
-		modeStackComposite.layout();
 	}
 
 	@Override
@@ -534,17 +492,16 @@ public class GoplsPreferencePage extends PreferencePage implements IWorkbenchPre
 		store.setValue(GoplsPreferenceConstants.GOPLS_PATH, goplsPathText.getText().trim());
 
 		// Save mode
-		if (advancedModeRadio.getSelection()) {
-			store.setValue(GoplsPreferenceConstants.GOPLS_CONFIG_MODE, GoplsPreferenceConstants.MODE_ADVANCED);
-		} else {
-			store.setValue(GoplsPreferenceConstants.GOPLS_CONFIG_MODE, GoplsPreferenceConstants.MODE_SIMPLE);
-		}
+		modeSwitcher.saveMode();
 
 		// Save simple mode settings
 		store.setValue(GoplsPreferenceConstants.GOPLS_VERBOSE, verboseCheckbox.getSelection());
+		store.setValue(GoplsPreferenceConstants.GOPLS_LOGFILE_ENABLED, String.valueOf(logfileCheckbox.getSelection()));
 		store.setValue(GoplsPreferenceConstants.GOPLS_LOGFILE, logfileText.getText().trim());
 		store.setValue(GoplsPreferenceConstants.GOPLS_RPC_TRACE, rpcTraceCheckbox.getSelection());
+		store.setValue(GoplsPreferenceConstants.GOPLS_DEBUG_ADDR_ENABLED, String.valueOf(debugAddrCheckbox.getSelection()));
 		store.setValue(GoplsPreferenceConstants.GOPLS_DEBUG_ADDR, debugAddrText.getText().trim());
+		store.setValue(GoplsPreferenceConstants.GOPLS_PANIC_TIMEOUT_ENABLED, String.valueOf(panicTimeoutCheckbox.getSelection()));
 		store.setValue(GoplsPreferenceConstants.GOPLS_PANIC_TIMEOUT, panicTimeoutText.getText().trim());
 
 		// Save advanced mode settings
@@ -556,15 +513,19 @@ public class GoplsPreferencePage extends PreferencePage implements IWorkbenchPre
 	@Override
 	protected void performDefaults() {
 		goplsPathText.setText("");
-		simpleModeRadio.setSelection(true);
-		modeStackLayout.topControl = simpleModeComposite;
-		modeStackComposite.layout();
+		modeSwitcher.setDefaults();
 
 		verboseCheckbox.setSelection(false);
+		logfileCheckbox.setSelection(true);
 		logfileText.setText("");
+		logfileText.setEnabled(true);
 		rpcTraceCheckbox.setSelection(false);
+		debugAddrCheckbox.setSelection(true);
 		debugAddrText.setText("");
+		debugAddrText.setEnabled(true);
+		panicTimeoutCheckbox.setSelection(true);
 		panicTimeoutText.setText("");
+		panicTimeoutText.setEnabled(true);
 		advancedArgsText.setText("");
 
 		super.performDefaults();

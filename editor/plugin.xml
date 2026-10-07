@@ -83,7 +83,7 @@
               category="io.github.zshongyi.godt.common.preference.CategoryPreferencePage"
               class="io.github.zshongyi.godt.editor.preference.GoplsPreferencePage"
               id="io.github.zshongyi.godt.editor.preference.GoplsPreferencePage"
-              name="Gopls">
+              name="Language Server">
         </page>
     </extension>
     <extension
