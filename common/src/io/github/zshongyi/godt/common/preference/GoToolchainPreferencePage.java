@@ -10,7 +10,6 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import org.eclipse.jface.dialogs.InputDialog;
-import org.eclipse.jface.dialogs.MessageDialog;
 import org.eclipse.jface.preference.IPreferenceStore;
 import org.eclipse.jface.preference.PreferencePage;
 import org.eclipse.swt.SWT;
@@ -24,8 +23,8 @@ import org.eclipse.swt.layout.GridLayout;
 import org.eclipse.swt.widgets.Button;
 import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Control;
-import org.eclipse.swt.widgets.DirectoryDialog;
 import org.eclipse.swt.widgets.Display;
+import org.eclipse.swt.widgets.FileDialog;
 import org.eclipse.swt.widgets.Label;
 import org.eclipse.swt.widgets.Table;
 import org.eclipse.swt.widgets.TableColumn;
@@ -249,26 +248,19 @@ public class GoToolchainPreferencePage extends PreferencePage implements IWorkbe
 	}
 
 	private void handleBrowse() {
-		DirectoryDialog dialog = new DirectoryDialog(getShell());
-		dialog.setText("Select Go Installation Directory");
-		dialog.setMessage("Select the directory containing the Go executable");
+		FileDialog dialog = new FileDialog(getShell());
+		dialog.setText("Select Go Executable");
+		
+		// Set file filter based on OS
+		String osName = System.getProperty("os.name").toLowerCase();
+		if (osName.contains("win")) {
+			dialog.setFilterExtensions(new String[] { "*.exe" });
+			dialog.setFilterNames(new String[] { "Executable files (*.exe)" });
+		}
+		
 		String selected = dialog.open();
 		if (selected != null) {
-			String binaryName = getBinaryName();
-			String fullPath = selected + File.separator + "bin" + File.separator + binaryName;
-			File binaryFile = new File(fullPath);
-			if (binaryFile.exists()) {
-				goPathText.setText(fullPath);
-			} else {
-				fullPath = selected + File.separator + binaryName;
-				binaryFile = new File(fullPath);
-				if (binaryFile.exists()) {
-					goPathText.setText(fullPath);
-				} else {
-					MessageDialog.openWarning(getShell(), "Go Not Found",
-						"Could not find " + binaryName + " in the selected directory.");
-				}
-			}
+			goPathText.setText(selected);
 		}
 	}
 
